@@ -13,3 +13,6 @@ __pycache__/
 .vercel
 *.tsbuildinfo
 next-env.d.ts
+
+# 旧后端的示例音频仅本地留存，不纳入版本库
+legacy/yue-backend/static_audio/
