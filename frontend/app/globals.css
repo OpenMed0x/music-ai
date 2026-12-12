@@ -1,31 +1,249 @@
 @import "tailwindcss";
 
-/* Tailwind v4 的 theme 扩展直接在 CSS 中通过 @theme 指令完成 */
 @theme {
-  --color-background: #09090b;
-  --color-foreground: #f4f4f5;
+  --color-paper: #f6f1e7;
+  --color-paper-deep: #eee7d8;
+  --color-surface: #fffcf5;
+  --color-ink: #191309;
+  --color-ink-soft: #4d453a;
+  --color-muted: #8b8274;
+  --color-line: #dcd3c1;
+  --color-line-strong: #b9ac93;
+
+  --color-classical: #2b4a5c;
+  --color-jazz: #8a4a22;
+  --color-pop: #9d2f4c;
+  --color-innovation: #1c6a5c;
+
+  --font-serif: "Songti SC", "Source Han Serif SC", "Noto Serif SC", "SimSun",
+    Georgia, "Times New Roman", serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC",
+    "Hiragino Sans GB", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, "Menlo", "Courier New", monospace;
 }
 
-/* 全局基础样式 */
+:root {
+  --accent-classical: #2b4a5c;
+  --accent-jazz: #8a4a22;
+  --accent-pop: #9d2f4c;
+  --accent-innovation: #1c6a5c;
+  --accent: var(--color-ink);
+  --paper: #f6f1e7;
+  --surface: #fffcf5;
+  --ink: #191309;
+}
+
 @layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
   body {
-    color: var(--color-foreground);
-    background: var(--color-background);
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-serif);
+    font-size: 16px;
+    line-height: 1.75;
+    letter-spacing: 0.01em;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+
+  ::selection {
+    background-color: #191309;
+    color: #f6f1e7;
+  }
+
+  :focus-visible {
+    outline: 1px solid var(--color-ink);
+    outline-offset: 3px;
   }
 }
 
-/* 自定义滚动条样式 */
+/* 纸张纹理：极轻的噪点，避免纯色平板感 */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+}
+
+.page-shell {
+  position: relative;
+  z-index: 1;
+}
+
+/* 编辑体例：小标签 */
+.eyebrow {
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+.numeral {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.rule-top {
+  border-top: 1px solid var(--color-line);
+}
+
+.rule-bottom {
+  border-bottom: 1px solid var(--color-line);
+}
+
+.rule-double {
+  border-top: 1px solid var(--color-ink);
+  border-bottom: 1px solid var(--color-line);
+}
+
+/* 大标题：宋体在标题字号下需要收紧行高与字距 */
+.display {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.12;
+}
+
+/* 正文排版 */
+.article-prose {
+  font-family: var(--font-serif);
+  font-size: 17.5px;
+  line-height: 1.95;
+  color: #221c13;
+}
+
+.article-prose p {
+  margin-bottom: 1.35em;
+  text-align: justify;
+  text-justify: inter-ideograph;
+}
+
+.article-prose strong {
+  font-weight: 700;
+  color: var(--color-ink);
+  background: linear-gradient(transparent 62%, rgba(157, 47, 76, 0.14) 0);
+}
+
+.article-prose a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+/* 首个段落略大，编辑惯例 */
+.lead-in {
+  font-size: 18.5px;
+  line-height: 1.9;
+  color: var(--color-ink-soft);
+}
+
+/* 引用块 */
+.pull-quote {
+  border-left: 2px solid var(--color-ink);
+  padding-left: 1.25rem;
+  font-size: 19px;
+  line-height: 1.8;
+}
+
+/* 表格 */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+}
+
+.data-table th {
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+  text-align: left;
+  font-weight: 500;
+  padding: 0 0.75rem 0.6rem 0;
+  border-bottom: 1px solid var(--color-ink);
+  white-space: nowrap;
+}
+
+.data-table td {
+  padding: 0.85rem 0.75rem 0.85rem 0;
+  border-bottom: 1px solid var(--color-line);
+  vertical-align: top;
+  line-height: 1.6;
+}
+
+.data-table tr:hover td {
+  background-color: rgba(25, 19, 9, 0.022);
+}
+
+/* 卡片悬浮：克制，不用阴影，用位移与描边 */
+.card-lift {
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.35s ease, background-color 0.35s ease;
+}
+
+.card-lift:hover {
+  transform: translateY(-3px);
+  border-color: var(--color-line-strong);
+}
+
+/* 细网格背景（图谱区） */
+.grid-paper {
+  background-image: linear-gradient(
+      to right,
+      rgba(25, 19, 9, 0.055) 1px,
+      transparent 1px
+    ),
+    linear-gradient(to bottom, rgba(25, 19, 9, 0.055) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* 滚动条 */
 ::-webkit-scrollbar {
-  width: 6px;
+  width: 9px;
+  height: 9px;
 }
 ::-webkit-scrollbar-track {
-  background: #09090b;
+  background: var(--color-paper);
 }
 ::-webkit-scrollbar-thumb {
-  background: #27272a;
-  border-radius: 3px;
+  background: #cdc2ad;
+  border: 2px solid var(--color-paper);
+  border-radius: 6px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46;
+  background: var(--color-line-strong);
+}
+
+@keyframes fade-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-rise {
+  animation: fade-rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
 }
