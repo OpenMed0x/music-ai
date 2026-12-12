@@ -116,7 +116,7 @@ export default function AboutPage() {
               <h2 className="display text-[22px]">为什么是这四个门类</h2>
             </div>
           </div>
-          <div className="md:col-span-8">
+          <div className="min-w-0 md:col-span-8">
             <p className="text-[15px] leading-[1.95] text-ink-soft">
               门类的划分依据不是风格，而是「音乐如何获得合法性」。四种合法性来源彼此不可替代，
               因此构成了四个可比较的样本：
