@@ -408,7 +408,7 @@ export function AssistantConsole({ initialAgenda, initialStatus, suggestions, st
             <label htmlFor="ask" className="eyebrow text-muted">
               提问
             </label>
-            <div className="mt-2 flex items-end gap-3">
+            <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-end sm:gap-3">
               <textarea
                 id="ask"
                 value={input}
@@ -427,7 +427,7 @@ export function AssistantConsole({ initialAgenda, initialStatus, suggestions, st
                 <button
                   type="button"
                   onClick={() => abortRef.current?.abort()}
-                  className="shrink-0 border border-line px-3 py-2 text-[12.5px] text-ink-soft hover:border-ink hover:text-ink"
+                  className="w-full shrink-0 border border-line px-3 py-2 text-[12.5px] text-ink-soft hover:border-ink hover:text-ink sm:w-auto"
                 >
                   停止
                 </button>
@@ -435,7 +435,7 @@ export function AssistantConsole({ initialAgenda, initialStatus, suggestions, st
                 <button
                   type="submit"
                   disabled={!input.trim()}
-                  className="shrink-0 border border-ink bg-ink px-4 py-2 text-[12.5px] text-paper transition-opacity disabled:opacity-35"
+                  className="w-full shrink-0 border border-ink bg-ink px-4 py-2 text-[12.5px] text-paper transition-opacity disabled:opacity-35 sm:w-auto"
                 >
                   提问
                 </button>
