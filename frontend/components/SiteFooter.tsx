@@ -43,6 +43,8 @@ export function SiteFooter() {
                 { href: "/atlas", label: "流派谱系图" },
                 { href: "/timeline", label: "跨世纪年表" },
                 { href: "/glossary", label: "术语词典" },
+                { href: "/assistant", label: "音乐 AI 助理" },
+                { href: "/plaza", label: "讨论广场" },
               ].map((l) => (
                 <li key={l.href}>
                   <Link

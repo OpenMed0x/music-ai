@@ -279,7 +279,7 @@ export default function Home() {
           <div className="flex items-end justify-between border-b border-ink pb-3">
             <div className="flex items-baseline gap-3">
               <span className="numeral text-[11px] text-muted">III</span>
-              <h2 className="display text-[24px] md:text-[28px]">四件研究工具</h2>
+              <h2 className="display text-[24px] md:text-[28px]">六件研究工具</h2>
             </div>
             <span className="eyebrow hidden text-muted sm:block">
               可交叉检索的结构化底稿
@@ -315,6 +315,20 @@ export default function Home() {
                 en: "Research Library",
                 desc: "按门类与体裁（论文、札记、数据）筛选的文献库，每篇附摘要、关键词与参考文献。",
                 meta: `${articles.length} 篇 · 可按门类筛选`,
+              },
+              {
+                href: "/assistant",
+                label: "音乐 AI 助理",
+                en: "Research Assistant",
+                desc: "跑在本机 Qwen 上的研究助理：只依本院文献作答并标注证据编号，答完自评，把缺口写进研究议程。",
+                meta: "本地推理 · 自带证据链 · RSI 自评",
+              },
+              {
+                href: "/plaza",
+                label: "讨论广场",
+                en: "Discussion Plaza",
+                desc: "把可被反驳的命题摆上桌。无需注册，按门类归档，赞同的是命题值得讨论而非结论正确。",
+                meta: "按门类归档 · 无需注册",
               },
             ].map((tool, i) => (
               <Link

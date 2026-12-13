@@ -27,6 +27,7 @@ export const genres: Genre[] = [
   { id: "swing", name: "摇摆大乐队", en: "Swing Big Band", domain: "jazz", era: 3, parents: ["neworleans"], desc: "编曲成为独立工种，riff 层叠驱动舞池，音乐成为完整工业组织。", signature: "五声部编制 · riff 层叠 · 舞池" },
   { id: "bebop", name: "比波普", en: "Bebop", domain: "jazz", era: 3, parents: ["swing"], desc: "高速、高和声密度、不对称乐句，爵士从舞曲市场转向听众艺术。", signature: "II–V–I · 替代和声 · 快速 tempo" },
   { id: "cool", name: "冷爵士", en: "Cool Jazz", domain: "jazz", era: 3, parents: ["bebop"], desc: "降低音量与颤音，强调编曲色彩与克制，把爵士推向室内乐质感。", signature: "轻音量 · 编曲色彩 · 克制" },
+  { id: "third-stream", name: "第三潮流", en: "Third Stream", domain: "jazz", era: 3, parents: ["cool", "neoclassic"], desc: "舒勒 1957 年提出：把爵士即兴与欧洲室内乐写作放进同一部作品，乐手按谱分声部、在音乐厅演出。与冷爵士的差别不在音量或编制，而在资助来源与训练体系——它把爵士从夜总会合同带进了基金会与音乐学院。", signature: "室内乐编制 · 作曲与即兴双轨 · 音乐厅资助" },
   { id: "serialism", name: "整体序列", en: "Integral Serialism", domain: "classical", era: 3, parents: ["expressionism"], desc: "把序列扩展到节奏、力度与音色，参数化作曲的极端形态。", signature: "参数序列 · 点描织体 · 预定性" },
   { id: "concrete", name: "具体音乐", en: "Musique Concrète", domain: "innovation", era: 3, parents: [], desc: "以录制的声音为材料，通过剪辑与变速构成作品，磁带成为乐器。", signature: "磁带剪辑 · 现实声音 · 拼贴" },
   { id: "electronic", name: "电子音乐", en: "Elektronische Musik", domain: "innovation", era: 3, parents: ["serialism"], desc: "以振荡器生成纯音，按参数精确控制，与具体音乐路径相左。", signature: "合成波形 · 参数控制 · 无演奏者" },

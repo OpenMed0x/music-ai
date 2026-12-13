@@ -42,3 +42,8 @@ next-env.d.ts
 .next/
 dist/
 build/
+# 本地数据（广场、研究议程）
+.data/
+
+# 本地数据（广场、研究议程）
+.data/

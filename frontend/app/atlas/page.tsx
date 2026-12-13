@@ -25,7 +25,7 @@ export default function AtlasPage() {
               是继承关系
             </h1>
             <div className="numeral text-[11px] text-muted">
-              {genres.length} 个节点 · {eras.length} 个纪元 · 1750 — 至今
+              {genres.length} 个节点 · {eras.length} 个纪元 · {eras[0].range.split(" — ")[0]} — 至今
             </div>
           </div>
           <p className="mt-5 max-w-[62ch] text-[13.5px] leading-relaxed text-ink-soft">

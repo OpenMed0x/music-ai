@@ -44,6 +44,7 @@ export const terms: Term[] = [
   { term: "II–V–I", en: "Two-Five-One", domain: "jazz", definition: "爵士最常用的终止式，可在任意调平移，构成跨曲目的通用句法。" },
   { term: "比波普", en: "Bebop", domain: "jazz", definition: "1940 年代形成的高速、高和声密度风格，把爵士从舞曲市场转向听众艺术。" },
   { term: "调式即兴", en: "Modal Improvisation", domain: "jazz", definition: "以音阶而非和弦为组织单位，用时间、音区与密度制造张力。" },
+  { term: "第三潮流", en: "Third Stream", domain: "jazz", definition: "舒勒 1957 年提出的路径：爵士即兴与欧洲艺术音乐写作互为结构而非装饰。它的关键后果是制度性的——演出场所、资助来源与训练体系一并从夜总会转入音乐厅与音乐学院。", related: ["冷爵士", "室内乐"] },
   { term: "自由爵士", en: "Free Jazz", domain: "jazz", definition: "取消预设和声与固定节拍，以集体互动即时生成结构的取向。" },
   { term: "融合爵士", en: "Fusion", domain: "jazz", definition: "把电声、放克律动与摇滚音量引入爵士，1970 年代的主要转向。" },
   { term: "四小节交换", en: "Trading Fours", domain: "jazz", definition: "独奏者与鼓手以四小节为单位交替即兴，是现场张力的常见手段。" },

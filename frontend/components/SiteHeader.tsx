@@ -11,6 +11,8 @@ const NAV = [
   { href: "/atlas", label: "流派谱系", en: "Atlas" },
   { href: "/timeline", label: "跨世纪年表", en: "Timeline" },
   { href: "/glossary", label: "术语词典", en: "Glossary" },
+  { href: "/assistant", label: "音乐助理", en: "Assistant" },
+  { href: "/plaza", label: "讨论广场", en: "Plaza" },
   { href: "/about", label: "关于本院", en: "About" },
 ];
 
@@ -88,7 +90,7 @@ export function SiteHeader() {
               </div>
             </Link>
 
-            <nav aria-label="主导航" className="-mb-1 w-full overflow-x-auto md:w-auto">
+            <nav aria-label="主导航" className="-mb-1 w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:w-auto">
               <ul className="flex items-center gap-3 sm:gap-6">
                 {NAV.map((item) => {
                   const active = isActive(item.href);
