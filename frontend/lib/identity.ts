@@ -22,3 +22,14 @@ export async function readGuestId(): Promise<string | null> {
   const jar = await cookies();
   return jar.get(COOKIE)?.value ?? null;
 }
+
+/**
+ * 手工铸造访客标识与 Set-Cookie 头。
+ * 流式接口（SSE）返回的是自建 Response，cookie 得自己挂到响应头上，
+ * 不能依赖 cookies().set() 的隐式写回。
+ */
+export function mintGuestCookie(): { id: string; header: string } {
+  const id = crypto.randomBytes(9).toString("hex");
+  const header = `${COOKIE}=${id}; Path=/; Max-Age=${60 * 60 * 24 * 365}; HttpOnly; SameSite=Lax`;
+  return { id, header };
+}

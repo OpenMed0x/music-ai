@@ -3,9 +3,10 @@ import { domains } from "@/content/domains";
 import { terms } from "@/content/glossary";
 import { genres } from "@/content/atlas";
 import { timeline } from "@/content/timeline";
+import { labs } from "@/content/labs";
 import { DOMAIN_META } from "@/content/types";
 
-export type HitType = "研究" | "门类" | "流派" | "术语" | "事件";
+export type HitType = "研究" | "门类" | "流派" | "术语" | "事件" | "实验";
 
 export interface Hit {
   type: HitType;
@@ -60,6 +61,15 @@ export const searchIndex: Hit[] = [
     sub: DOMAIN_META[e.domain].name,
     href: `/timeline#y${e.year}`,
     haystack: [e.title, e.note, String(e.year)].join(" ").toLowerCase(),
+  })),
+  ...labs.map((l) => ({
+    type: "实验" as const,
+    title: l.name,
+    sub: `创新音乐 Lab · ${l.code} · ${l.status}`,
+    href: `/lab#${l.id}`,
+    haystack: [l.name, l.en, l.thesis, l.summary, l.stack.join(" "), l.code]
+      .join(" ")
+      .toLowerCase(),
   })),
 ];
 

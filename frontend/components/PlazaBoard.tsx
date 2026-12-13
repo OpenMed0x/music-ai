@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { DOMAIN_META, type DomainSlug } from "@/content/types";
-import type { ThreadCard } from "@/lib/plaza";
+import type { ThreadCard, ThreadPage } from "@/lib/plaza";
 import { readName, relTime, writeName } from "@/lib/time";
 import { DomainTag } from "@/components/ui";
 
 type FilterValue = DomainSlug | "cross" | "all";
+type SortValue = "new" | "hot";
 
 const FILTERS: Array<{ value: FilterValue; label: string }> = [
   { value: "all", label: "全部" },
@@ -19,14 +20,17 @@ const FILTERS: Array<{ value: FilterValue; label: string }> = [
 ];
 
 interface Props {
-  initialThreads: ThreadCard[];
+  initialPage: ThreadPage;
 }
 
-export function PlazaBoard({ initialThreads }: Props) {
-  const [threads, setThreads] = useState<ThreadCard[]>(initialThreads);
+export function PlazaBoard({ initialPage }: Props) {
+  const [threads, setThreads] = useState<ThreadCard[]>(initialPage.threads);
+  const [total, setTotal] = useState(initialPage.total);
+  const [hasMore, setHasMore] = useState(initialPage.hasMore);
   const [domain, setDomain] = useState<FilterValue>("all");
-  const [sort, setSort] = useState<"new" | "hot">("new");
+  const [sort, setSort] = useState<SortValue>("new");
   const [loading, setLoading] = useState(false);
+  const [moreLoading, setMoreLoading] = useState(false);
   const [composing, setComposing] = useState(false);
   const [name, setName] = useState("");
   const [title, setTitle] = useState("");
@@ -37,23 +41,54 @@ export function PlazaBoard({ initialThreads }: Props) {
 
   useEffect(() => setName(readName()), []);
 
-  const load = useCallback(async (d: FilterValue, s: "new" | "hot") => {
-    setLoading(true);
-    try {
-      const res = await fetch(`/api/plaza?domain=${d}&sort=${s}`, { cache: "no-store" });
-      const data = (await res.json()) as { threads: ThreadCard[] };
-      setThreads(data.threads);
-    } catch {
-      setError("列表加载失败");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const fetchPage = useCallback(
+    async (d: FilterValue, s: SortValue, offset: number) => {
+      const res = await fetch(`/api/plaza?domain=${d}&sort=${s}&offset=${offset}`, { cache: "no-store" });
+      if (!res.ok) throw new Error("列表加载失败");
+      return (await res.json()) as ThreadPage;
+    },
+    [],
+  );
+
+  const reloadFirstPage = useCallback(
+    async (d: FilterValue, s: SortValue) => {
+      setLoading(true);
+      try {
+        const page = await fetchPage(d, s, 0);
+        setThreads(page.threads);
+        setTotal(page.total);
+        setHasMore(page.hasMore);
+        setError(null);
+      } catch {
+        setError("列表加载失败");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [fetchPage],
+  );
 
   useEffect(() => {
     if (domain === "all" && sort === "new") return;
-    void load(domain, sort);
-  }, [domain, sort, load]);
+    void reloadFirstPage(domain, sort);
+  }, [domain, sort, reloadFirstPage]);
+
+  const loadMore = async () => {
+    if (moreLoading || !hasMore) return;
+    setMoreLoading(true);
+    try {
+      const page = await fetchPage(domain, sort, threads.length);
+      // 翻页期间可能有新帖插入，按 id 去重后再拼接
+      const seen = new Set(threads.map((t) => t.id));
+      setThreads((prev) => [...prev, ...page.threads.filter((t) => !seen.has(t.id))]);
+      setTotal(page.total);
+      setHasMore(page.hasMore);
+    } catch {
+      setError("加载更多失败");
+    } finally {
+      setMoreLoading(false);
+    }
+  };
 
   const submit = async () => {
     if (posting) return;
@@ -203,13 +238,22 @@ export function PlazaBoard({ initialThreads }: Props) {
             </div>
           </div>
           <p className="mt-2 text-[11px] text-muted">
-            本地部署：帖子写入本机 <span className="numeral">.data/plaza.json</span>，与会话一同存续。
+            本地部署：帖子写入本机 <span className="numeral">.data/plaza.json</span>，与会话一同存续；发出后 30 分钟内可改，随时可删。
           </p>
         </div>
       ) : null}
 
       {/* 帖子列表 */}
-      <ol className="mt-2">
+      <div className="mt-4 flex items-baseline justify-between">
+        <span className="eyebrow text-muted">
+          {domain === "all" ? "全部命题" : FILTERS.find((f) => f.value === domain)?.label}
+        </span>
+        <span className="numeral text-[11px] text-muted">
+          {threads.length} / {total}
+        </span>
+      </div>
+
+      <ol className="mt-1">
         {threads.map((t) => (
           <li key={t.id} className="border-b border-line py-5">
             <Link href={`/plaza/${t.id}`} className="group block">
@@ -217,6 +261,7 @@ export function PlazaBoard({ initialThreads }: Props) {
                 <DomainTag domain={t.domain} size="xs" />
                 {t.pinned ? <span className="eyebrow text-muted">置顶</span> : null}
                 <span className="text-[11px] text-muted">{relTime(t.createdAt)}</span>
+                {t.editedAt ? <span className="text-[11px] text-muted">· 已编辑</span> : null}
               </div>
               <h3 className="display mt-1.5 text-[18px] leading-[1.55] group-hover:underline group-hover:decoration-line-strong group-hover:underline-offset-4 md:text-[20px]">
                 {t.title}
@@ -232,10 +277,25 @@ export function PlazaBoard({ initialThreads }: Props) {
             </Link>
           </li>
         ))}
-        {threads.length === 0 ? (
+        {threads.length === 0 && !loading ? (
           <li className="py-10 text-[14px] text-muted">这个门类还没有帖子，不如你来开第一枪。</li>
         ) : null}
       </ol>
+
+      <div className="mt-8 flex flex-col items-center gap-2">
+        {hasMore ? (
+          <button
+            onClick={() => void loadMore()}
+            disabled={moreLoading}
+            className="border border-line px-5 py-2.5 text-[12.5px] text-ink-soft transition-colors hover:border-ink hover:text-ink disabled:opacity-40"
+          >
+            {moreLoading ? "加载中…" : `加载更多（还有 ${Math.max(total - threads.length, 0)} 条）`}
+          </button>
+        ) : threads.length > 0 ? (
+          <span className="text-[11.5px] text-muted">已经到底了 · 共 {total} 条命题</span>
+        ) : null}
+        {error ? <span className="text-[12px] text-accent-pop">{error}</span> : null}
+      </div>
     </div>
   );
 }

@@ -63,11 +63,18 @@ export function SectionHead({
 
 export function MetricStrip({
   items,
+  cols = 4,
 }: {
   items: { label: string; value: string; note?: string }[];
+  /** 窄栏里用 2 列，避免四列把说明文字挤成竖条 */
+  cols?: 2 | 3 | 4;
 }) {
   return (
-    <dl className="grid grid-cols-2 md:grid-cols-4 gap-px bg-line border border-line">
+    <dl
+      className={`grid grid-cols-2 gap-px bg-line border border-line ${
+        cols === 4 ? "md:grid-cols-4" : cols === 3 ? "md:grid-cols-3" : ""
+      }`}
+    >
       {items.map((m) => (
         <div key={m.label} className="bg-surface p-4 md:p-5">
           <dt className="eyebrow text-muted">{m.label}</dt>

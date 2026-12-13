@@ -4,6 +4,7 @@ import { articles } from "@/content/articles";
 import { genres } from "@/content/atlas";
 import { timeline } from "@/content/timeline";
 import { terms } from "@/content/glossary";
+import { labs } from "@/content/labs";
 import { DOMAIN_META } from "@/content/types";
 
 const DOMAIN_NUM = ["01", "02", "03", "04"];
@@ -351,6 +352,61 @@ export default function Home() {
                 <div className="numeral mt-5 text-[10px] text-muted">{tool.meta}</div>
               </Link>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 创新音乐 Lab */}
+      <section className="border-b border-line">
+        <div className="mx-auto max-w-[1240px] px-5 py-12 md:px-8 md:py-14">
+          <div className="grid gap-8 md:grid-cols-12 md:gap-12">
+            <div className="md:col-span-4">
+              <div className="eyebrow text-muted">LAB / 创新音乐实验室</div>
+              <h2 className="display mt-3 text-[24px] leading-[1.3] md:text-[28px]">
+                四站实验，
+                <br />
+                包括一站已归档
+              </h2>
+              <p className="mt-4 max-w-[38ch] text-[13px] leading-[1.9] text-ink-soft">
+                这里放工程，不放作品集。每站都标明哪些环节真的跑通了、哪些当时是占位——
+                第一站就是「歌词 + 曲风 → 多轨歌曲」的生成流水线。
+              </p>
+              <Link
+                href="/lab"
+                className="mt-5 inline-flex items-center gap-2 text-[13px] text-ink-soft hover:text-ink"
+              >
+                进实验室看档案 →
+              </Link>
+            </div>
+
+            <div className="min-w-0 md:col-span-8">
+              <ol className="grid gap-px border border-line bg-line sm:grid-cols-2">
+                {labs.map((lab) => (
+                  <li key={lab.id} className="bg-surface">
+                    <Link href={`/lab#${lab.id}`} className="group block h-full p-5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="numeral text-[10px] text-muted">{lab.code}</span>
+                        <span
+                          className="eyebrow text-[9.5px]"
+                          style={{
+                            color:
+                              lab.status === "在运行" ? "var(--accent-innovation)" : "var(--muted)",
+                          }}
+                        >
+                          {lab.status}
+                        </span>
+                      </div>
+                      <h3 className="display mt-2 text-[16px] leading-[1.45] group-hover:underline group-hover:decoration-line-strong group-hover:underline-offset-4">
+                        {lab.name}
+                      </h3>
+                      <p className="mt-1.5 line-clamp-2 text-[12px] leading-[1.8] text-muted">
+                        {lab.thesis}
+                      </p>
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            </div>
           </div>
         </div>
       </section>

@@ -4,13 +4,14 @@ import { terms } from "@/content/glossary";
 import { genres } from "@/content/atlas";
 import { timeline } from "@/content/timeline";
 import { DOMAIN_META, type DomainSlug } from "@/content/types";
+import { labs } from "@/content/labs";
 import { slugify } from "@/lib/search";
 
 /**
  * 把全站内容切成可检索的片段（chunk），供 AI 助理做检索增强。
  * 片段粒度即引用粒度：每段都能追回原文位置。
  */
-export type ChunkKind = "论文" | "门类" | "流派" | "术语" | "事件";
+export type ChunkKind = "论文" | "门类" | "流派" | "术语" | "事件" | "实验";
 
 export interface Chunk {
   id: string;
@@ -102,6 +103,26 @@ export const chunks: Chunk[] = [
     text: clean(`${e.label ? e.label + "｜" : ""}${e.note}`),
     locus: "年表",
   })),
+  ...labs.map((l) => ({
+    id: `lab:${l.id}`,
+    kind: "实验" as const,
+    title: `${l.code} · ${l.name}`,
+    href: `/lab#${l.id}`,
+    domain: "innovation" as const,
+    text: clean(
+      [
+        l.en,
+        `状态：${l.status}`,
+        `核心论断：${l.thesis}`,
+        `概述：${l.summary}`,
+        `技术栈：${l.stack.join("、")}`,
+        `做通了：${l.built.join("；")}`,
+        `当时是占位：${l.stubbed.join("；")}`,
+        `结论：${l.lessons.join("；")}`,
+      ].join("｜"),
+    ),
+    locus: `实验站 ${l.code}`,
+  })),
 ];
 
 /** 常见别名与跨语写法，用于补齐检索召回 */
@@ -117,6 +138,8 @@ const ALIASES: Record<string, string[]> = {
   十二音: ["twelve-tone", "serialism", "序列"],
   频谱: ["spectral", "谱音乐"],
   留声机: ["phonograph", "录音", "唱片"],
+  实验: ["lab", "实验站", "创新音乐 lab"],
+  制作: ["生成", "生成式", "渲染", "编曲"],
 };
 
 const STOP = new Set([

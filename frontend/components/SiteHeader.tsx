@@ -13,6 +13,7 @@ const NAV = [
   { href: "/glossary", label: "术语词典", en: "Glossary" },
   { href: "/assistant", label: "音乐助理", en: "Assistant" },
   { href: "/plaza", label: "讨论广场", en: "Plaza" },
+  { href: "/lab", label: "实验室", en: "Lab" },
   { href: "/about", label: "关于本院", en: "About" },
 ];
 

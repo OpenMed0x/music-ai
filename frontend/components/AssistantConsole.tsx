@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, Fragment, type ReactNode } from "react";
 import type { Source } from "@/lib/rag";
 import type { Critique } from "@/lib/answer";
+import type { SessionCard } from "@/lib/assistant-store";
 import type { AgendaEntry } from "@/content/agenda-seed";
+import { relTime } from "@/lib/time";
 
 type Phase = "retrieving" | "streaming" | "critiquing" | "done" | "error";
 
@@ -20,6 +22,9 @@ interface Turn {
   error?: string;
   critique?: Critique | null;
   critiqueMode?: "llm" | "heuristic";
+  at?: string;
+  /** 从会话存档恢复的轮次，不再触发新的自评请求 */
+  restored?: boolean;
 }
 
 export interface AssistantStatus {
@@ -115,8 +120,96 @@ export function AssistantConsole({ initialAgenda, initialStatus, suggestions, st
   const [status, setStatus] = useState<AssistantStatus>(initialStatus);
   const [agenda, setAgenda] = useState<AgendaEntry[]>(initialAgenda);
   const [agendaStats, setAgendaStats] = useState(stats);
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [sessions, setSessions] = useState<SessionCard[]>([]);
+  const [archiveBusy, setArchiveBusy] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
+  /** 流式回调里读 state 会拿到旧值，会话 id 额外用 ref 持有 */
+  const sessionRef = useRef<string | null>(null);
+
+  const refreshSessions = useCallback(async () => {
+    try {
+      const res = await fetch("/api/assistant/sessions?limit=8", { cache: "no-store" });
+      const data = (await res.json()) as { sessions?: SessionCard[] };
+      setSessions(data.sessions ?? []);
+    } catch {
+      /* 存档列表失败不影响提问 */
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshSessions();
+  }, [refreshSessions]);
+
+  const openSession = async (id: string) => {
+    if (archiveBusy) return;
+    setArchiveBusy(id);
+    try {
+      const res = await fetch(`/api/assistant/sessions/${id}`, { cache: "no-store" });
+      const data = (await res.json()) as {
+        session?: {
+          id: string;
+          turns: Array<{
+            id: string;
+            question: string;
+            answer: string;
+            sources: Source[];
+            mode: "llm" | "retrieval";
+            model?: string;
+            critique?: Critique;
+            at: string;
+          }>;
+        };
+      };
+      if (!res.ok || !data.session) return;
+      setTurns(
+        data.session.turns.map((t) => ({
+          id: t.id,
+          question: t.question,
+          answer: t.answer,
+          sources: t.sources ?? [],
+          phase: "done" as Phase,
+          mode: t.mode,
+          model: t.model,
+          critique: t.critique ?? null,
+          critiqueMode: t.critique ? ("llm" as const) : undefined,
+          at: t.at,
+          restored: true,
+        })),
+      );
+      setSessionId(data.session.id);
+      sessionRef.current = data.session.id;
+      setBusy(false);
+      requestAnimationFrame(() =>
+        endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }),
+      );
+    } catch {
+      /* ignore */
+    } finally {
+      setArchiveBusy(null);
+    }
+  };
+
+  const deleteSession = async (id: string) => {
+    try {
+      await fetch(`/api/assistant/sessions/${id}`, { method: "DELETE" });
+      if (sessionRef.current === id) {
+        setSessionId(null);
+        sessionRef.current = null;
+        setTurns([]);
+      }
+      await refreshSessions();
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const startNewSession = () => {
+    setSessionId(null);
+    sessionRef.current = null;
+    setTurns([]);
+  };
 
   const refreshAgenda = useCallback(async () => {
     try {
@@ -173,7 +266,7 @@ export function AssistantConsole({ initialAgenda, initialStatus, suggestions, st
       const res = await fetch("/api/assistant", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ question, history }),
+        body: JSON.stringify({ question, history, sessionId }),
         signal: controller.signal,
       });
 
@@ -207,6 +300,7 @@ export function AssistantConsole({ initialAgenda, initialStatus, suggestions, st
             mode?: "llm" | "retrieval";
             model?: string;
             reason?: string;
+            sessionId?: string;
             llm?: { available: boolean; reason: string | null };
           };
           try {
@@ -217,6 +311,10 @@ export function AssistantConsole({ initialAgenda, initialStatus, suggestions, st
 
           if (evt.type === "meta") {
             sources = evt.sources ?? [];
+            if (evt.sessionId) {
+              setSessionId(evt.sessionId);
+              sessionRef.current = evt.sessionId;
+            }
             const llm = evt.llm;
             if (llm) {
               setStatus((s) => ({
@@ -247,7 +345,12 @@ export function AssistantConsole({ initialAgenda, initialStatus, suggestions, st
       const cr = await fetch("/api/assistant/critique", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ question, answer: acc, sourceIds: sources.map((s) => s.n) }),
+        body: JSON.stringify({
+          question,
+          answer: acc,
+          sourceIds: sources.map((s) => s.n),
+          sessionId: sessionRef.current,
+        }),
       });
       if (cr.ok) {
         const data = (await cr.json()) as { critique: Critique; mode: "llm" | "heuristic" };
@@ -256,6 +359,7 @@ export function AssistantConsole({ initialAgenda, initialStatus, suggestions, st
       } else {
         patchTurn(id, { phase: "done" });
       }
+      await refreshSessions();
     } catch (err) {
       if ((err as Error).name === "AbortError") {
         patchTurn(id, { phase: "done", reason: "已中止生成" });
@@ -303,8 +407,18 @@ export function AssistantConsole({ initialAgenda, initialStatus, suggestions, st
               </span>
               <span className="numeral text-[10.5px] text-muted">{status.model}</span>
             </div>
-            <div className="eyebrow text-muted">
-              {status.available ? "Ollama · 本地" : "Qwen 未就绪 · 仅检索证据"}
+            <div className="flex items-center gap-3">
+              <span className="eyebrow text-muted">
+                {status.available ? "Ollama · 本地" : "Qwen 未就绪 · 仅检索证据"}
+              </span>
+              {turns.length > 0 ? (
+                <button
+                  onClick={startNewSession}
+                  className="border border-line px-2 py-1 text-[11px] text-muted transition-colors hover:border-ink hover:text-ink"
+                >
+                  新会话
+                </button>
+              ) : null}
             </div>
           </div>
 
@@ -451,6 +565,65 @@ export function AssistantConsole({ initialAgenda, initialStatus, suggestions, st
       {/* 右栏：证据 + RSI + 议程 */}
       <aside className="lg:col-span-5 xl:col-span-4">
         <div className="space-y-8 lg:sticky lg:top-[108px]">
+          <section>
+            <div className="flex items-end justify-between border-b border-ink pb-2">
+              <h2 className="display text-[17px]">会话存档</h2>
+              <span className="numeral text-[11px] text-muted">{sessions.length} 条</span>
+            </div>
+            {sessions.length ? (
+              <ul className="divide-y divide-line">
+                {sessions.map((s) => (
+                  <li key={s.id} className="group flex items-start justify-between gap-2 py-3">
+                    <button
+                      onClick={() => void openSession(s.id)}
+                      disabled={!!archiveBusy}
+                      className="min-w-0 flex-1 text-left disabled:opacity-50"
+                    >
+                      <div
+                        className={`text-[12.5px] leading-snug group-hover:underline group-hover:decoration-line-strong group-hover:underline-offset-2 ${
+                          s.id === sessionId ? "text-ink" : "text-ink-soft"
+                        }`}
+                      >
+                        {s.title}
+                      </div>
+                      <div className="eyebrow mt-1 flex flex-wrap items-center gap-2 text-muted">
+                        <span>{relTime(s.updatedAt)}</span>
+                        <span className="text-line-strong">/</span>
+                        <span className="numeral">{s.turns} 轮</span>
+                        {s.lastCoverage !== null ? (
+                          <>
+                            <span className="text-line-strong">/</span>
+                            <span className="numeral">覆盖 {s.lastCoverage}</span>
+                          </>
+                        ) : null}
+                        {s.id === sessionId ? (
+                          <>
+                            <span className="text-line-strong">/</span>
+                            <span>当前</span>
+                          </>
+                        ) : null}
+                      </div>
+                    </button>
+                    <button
+                      onClick={() => void deleteSession(s.id)}
+                      title="删除这条存档"
+                      className="shrink-0 px-1 text-[14px] leading-none text-muted opacity-0 transition-opacity hover:text-accent-pop group-hover:opacity-100"
+                    >
+                      ×
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="pt-4 text-[12.5px] leading-[1.85] text-muted">
+                还没有存档。问过一次之后，这段对话会以「问题 + 答案 + 自评」的形式留在这里，刷新后可以直接接着问。
+              </p>
+            )}
+            <p className="mt-2 text-[11px] leading-relaxed text-muted">
+              存档落在本机 <span className="numeral">.data/assistant.json</span>，按浏览器归属，不上传。
+            </p>
+          </section>
+
           <section>
             <div className="flex items-end justify-between border-b border-ink pb-2">
               <h2 className="display text-[17px]">本次自评</h2>

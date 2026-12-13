@@ -305,6 +305,28 @@ export default async function DomainPage({
                 )}
               </ul>
 
+              {d.slug === "innovation" ? (
+                <div className="mt-8 border border-ink bg-surface p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="eyebrow" style={{ color: accent }}>
+                      LAB / 实验场
+                    </div>
+                    <span className="numeral text-[10.5px] text-muted">4 站 · 3 站在运行</span>
+                  </div>
+                  <h3 className="display mt-2 text-[18px]">创新音乐 Lab</h3>
+                  <p className="mt-2 text-[12.5px] leading-[1.9] text-ink-soft">
+                    本门类的判断靠能跑起来的工程，不靠转述。第一站是把「歌词 + 曲风」渲染成多轨歌曲的生成流水线
+                    （已归档，推理环节当时是占位，这一点写在档案里）；其余三站做证据溯源、自评闭环与 MCP 接口。
+                  </p>
+                  <Link
+                    href="/lab"
+                    className="mt-3 inline-block text-[12.5px] underline decoration-line-strong underline-offset-4 hover:decoration-ink"
+                  >
+                    进去看每站做通了什么 →
+                  </Link>
+                </div>
+              ) : null}
+
               <div className="mt-8 flex items-center justify-between border-t border-line pt-4">
                 <Link href={`/domains/${prev.slug}`} className="group text-[12.5px]">
                   <span className="eyebrow block text-muted">上一门类</span>

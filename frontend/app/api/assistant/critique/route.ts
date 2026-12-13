@@ -4,6 +4,8 @@ import { recordCritique } from "@/lib/agenda";
 import { buildContext, retrieve, toSources } from "@/lib/rag";
 import { chatOnce, llmStatus } from "@/lib/llm";
 import { rateLimit } from "@/lib/store";
+import { ensureGuestId } from "@/lib/identity";
+import { annotateLastTurn } from "@/lib/assistant-store";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +50,7 @@ export async function POST(req: Request) {
     question?: unknown;
     answer?: unknown;
     sourceIds?: unknown;
+    sessionId?: unknown;
   };
   try {
     body = (await req.json()) as typeof body;
@@ -102,6 +105,16 @@ export async function POST(req: Request) {
   }
 
   const entry = await recordCritique(question, critique, sources);
+
+  // 自评结果回填到会话最近一轮，刷新页面后仍能看到这次打分与缺口
+  if (typeof body.sessionId === "string" && body.sessionId) {
+    try {
+      const uid = await ensureGuestId();
+      await annotateLastTurn(body.sessionId, uid, critique);
+    } catch {
+      /* 回填失败不影响自评结果返回 */
+    }
+  }
 
   return NextResponse.json({
     critique,

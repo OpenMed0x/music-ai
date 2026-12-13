@@ -8,6 +8,8 @@
 
 在此之上还有四件会「动」的东西：一台跑在**本地模型**上的研究助理、一套让它**自我批评**的
 RSI 闭环、一个无需注册的**讨论广场**，以及把整套知识库接给外部 Agent 的 **MCP 服务**。
+这些工程实验（含最早的 AI 音乐制作流水线）统一归档在**创新音乐 Lab**（`/lab`），
+每站都标明哪些环节真的跑通了、哪些当时是占位。
 
 ## 站点结构
 
@@ -22,8 +24,9 @@ RSI 闭环、一个无需注册的**讨论广场**，以及把整套知识库接
 | `/timeline` | 跨世纪年表：900—2025，按门类筛选，世纪分组 |
 | `/glossary` | 术语词典：65 条中英对照，可按门类筛选与查词 |
 | `/assistant` | 音乐 AI 助理：本地模型流式作答，逐句标注证据编号，答完自评（见下） |
-| `/plaza` | 讨论广场：按门类归档的命题讨论，发帖 / 回帖 / 点赞 |
-| `/plaza/[id]` | 单帖：正文、回复、点赞 |
+| `/plaza` | 讨论广场：按门类归档的命题讨论，发帖 / 回帖 / 点赞，分页加载 |
+| `/plaza/[id]` | 单帖：正文、回复、点赞；作者可改可删，访客可举报 |
+| `/lab` | 创新音乐 Lab：四个实验站的档案（AI 音乐制作 / 证据溯源 / 自评闭环 / MCP） |
 | `/about` | 使命、方法（史料/分析/实验）、门类划分理由、编辑方针、引用规范 |
 
 站内检索：右上角「检索」或 `⌘K` / `/`，可跨门类搜论文、流派、术语与年份。
@@ -37,7 +40,9 @@ RSI 闭环、一个无需注册的**讨论广场**，以及把整套知识库接
 - 先做本地检索（`lib/rag.ts`），把命中的知识片段编号后交给模型，要求**每个判断标注 `[n]`**；
 - 流式输出，正文里的编号是链接，可直接跳回对应文献的对应小节；
 - 模型不在线时自动降级为「检索式作答」——只汇总证据、不做生成，并在界面上说明原因；
-- 生成可随时中止。
+- 生成可随时中止；
+- **会话落库**：每次问答（问题 / 答案 / 证据编号 / 自评结果）写进 `.data/assistant.json`，
+  按浏览器归属；刷新后右栏「会话存档」可原样恢复并接着问，也可以删掉。
 
 ### 2. RSI 自评闭环
 
@@ -59,23 +64,47 @@ RSI 闭环、一个无需注册的**讨论广场**，以及把整套知识库接
 匿名即可发言，身份用 cookie 里的随机标识，不存账号、不收邮箱。
 
 - 按四个门类（另加「跨域」）归档，支持「最新 / 热度」排序；
+- 分页加载：每页 12 条，接口支持 `offset` / `pageSize`（也兼容 `page`），返回 `total` 与 `hasMore`；
 - 发帖 5 条 / 10 分钟限流；正文做长度与空白字符清洗；
+- **作者可改可删**：标题 / 正文 / 门类在原帖发布后 30 分钟内可改（超过即定稿），删除不设时限；
+  身份校验靠 cookie 里的访客标识，别人改不动；
+- **访客可举报**：四个理由，同一访客只记一次，**3 个不同访客举报即自动折叠**，从列表移除但原文仍在
+  `.data/plaza.json` 里，可人工复核；
 - 设计意图写在页面上：**值得点赞的是「这个命题值得讨论」，不是「我同意结论」**。
 
 ### 4. MCP 服务（`mcp/`）
 
-独立进程，stdio 传输，让 Claude、Cursor 等客户端直接检索本院知识库：
+独立进程，两种传输共用同一份工具注册（`lib/tools.mjs`），不存在两套清单：
 
 ```bash
 cd mcp
 npm install
-npm run export   # 从 frontend/content 导出 knowledge.json（216 个片段）
-npm start        # 启动 stdio MCP 服务
+npm run export      # 从 frontend/content 导出 knowledge.json（216 个片段）
+npm start           # stdio，给 Claude Desktop / Cursor / Cline
+npm run start:http  # Streamable HTTP，默认 http://127.0.0.1:8787/mcp
+npm test            # stdio 冒烟
+npm run test:http   # HTTP 冒烟：401 / initialize / tools.list / tools.call / 关会话
 ```
 
 11 个工具：`echo_search`、`echo_article`、`echo_list_articles`、`echo_domain`、`echo_genre_lineage`、
 `echo_timeline`、`echo_glossary`、`echo_plaza`、`echo_agenda`、`echo_stats`、`echo_ask`。
-客户端配置见 `mcp/README.md`。
+客户端配置与 HTTP 鉴权见 `mcp/README.md`。
+
+## 创新音乐 Lab（`/lab`）
+
+创新音乐门类的判断靠能跑起来的工程，这一页是实验档案。规则只有一条：**占位必须标注**——
+每站都分「做通了」与「当时是占位」两栏，归档不等于粉饰。
+
+| 站 | 实验 | 状态 |
+| --- | --- | --- |
+| LAB-01 | 歌词 + 曲风 → 多轨歌曲（FastAPI + Celery + Redis，改造前的 YuE 后端） | 已归档 |
+| LAB-02 | 把答案钉在原文上：216 片段的本地 RAG 助理 | 在运行 |
+| LAB-03 | 自评 → 缺口 → 补内容 → 结案（RSI 闭环） | 在运行 |
+| LAB-04 | 智库作为工具：MCP stdio + HTTP | 在运行 |
+
+LAB-01 的推理环节当时是占位（曲风文本哈希 → 公开样片），出的是流水线与多轨分发，
+所以不计入本院的生成能力；它交付的 93 MB 样片已随归档清理，源码完整保留在 `legacy/yue-backend/`。
+实验内容全部在 `frontend/content/labs.ts` 里维护。
 
 ## 技术栈
 
@@ -118,9 +147,10 @@ curl -s http://127.0.0.1:11434/api/tags | head -c 200
 
 ### 数据落盘
 
-广场帖子与研究议程存在 `frontend/.data/*.json`，写入走「临时文件 + rename」并对同进程并发串行化，
-不会写出半个文件。该目录已由 `.gitignore` 排除，**首次启动会自动灌入示范帖与种子议程**，
-删掉即回到初始状态。
+广场帖子、助理会话与研究议程存在 `frontend/.data/*.json`（`plaza.json` / `assistant.json` / `agenda.json`），
+写入走「临时文件 + rename」并对同进程并发串行化，不会写出半个文件。
+该目录已由 `.gitignore` 排除，**首次启动会自动灌入示范帖与种子议程**，删掉即回到初始状态。
+助理会话按每位访客最多保留 12 条、单条 20 轮，超出淘汰最旧的，避免本地文件无限增长。
 
 ## 内容维护
 
@@ -136,6 +166,7 @@ curl -s http://127.0.0.1:11434/api/tags | head -c 200
 | `atlas.ts` | 流派节点：`era` 决定列位置，`parents` 决定谱系连线 |
 | `plaza-seed.ts` | 广场示范帖（`.data/plaza.json` 不存在时灌入） |
 | `agenda-seed.ts` | 研究议程的种子条目（编辑部提出的待办） |
+| `labs.ts` | 创新音乐 Lab 的四个实验站：链路、做通了什么、当时是占位、留下的结论 |
 
 新增一篇论文的最小步骤：
 
@@ -157,23 +188,27 @@ curl -s http://127.0.0.1:11434/api/tags | head -c 200
 
 ```
 frontend/
-  app/            页面路由 + 8 个 API 路由（assistant / plaza / agenda）
+  app/            页面路由 + 10 个 API 路由（assistant / 会话 / plaza / 举报 / agenda）
+  app/lab/        创新音乐 Lab 的实验档案页
   components/     站点框架、检索、谱系图、年表/词典/文库浏览器、助理控制台、广场
-  content/        全部内容数据（含广场与议程的种子内容）
-  lib/            RAG 检索、模型接入、自评、广场与议程的存储层
+  content/        全部内容数据（含广场与议程的种子内容、实验档案）
+  lib/            RAG 检索、模型接入、自评、广场 / 会话 / 议程的存储层
   .data/          运行时数据（不入版本库）
 mcp/
-  server.mjs      MCP 服务入口，11 个工具
+  server.mjs      MCP 入口（stdio）
+  server-http.mjs MCP 入口（Streamable HTTP，带 Bearer 鉴权与会话管理）
+  lib/tools.mjs   11 个工具的单一注册来源，两种传输共用
   lib/retrieve.mjs 知识检索与谱系/议程查询
-  scripts/export-knowledge.mjs  从 content/ 导出 knowledge.json
+  scripts/        export-knowledge / smoke（stdio）/ smoke-http
   data/           knowledge.json 产物
 legacy/
-  yue-backend/    改造前的 YuE 音乐生成演示后端（FastAPI + Celery），仅作存档，已不参与构建
+  yue-backend/    改造前的 YuE 音乐生成演示后端（FastAPI + Celery），LAB-01 的源码档案
 ```
 
-`legacy/` 保留了项目前一阶段的音频生成服务源码（FastAPI + Celery）作为历史存档，
-不参与构建。该目录下的 12 段示例音频（约 93 MB）体积过大，未纳入版本库，
-仅保留在作者本地，已由 `.gitignore` 排除。若不需要历史存档，可直接删除整个目录。
+`legacy/` 保留了项目前一阶段的音频生成服务源码（FastAPI + Celery），作为 LAB-01 的证据，
+不参与构建。该目录下曾有 12 段示例音频（约 93 MB），是公开样片而非生成结果，
+已随归档清理；`static_audio/` 目录由 `tasks.py` 在运行时自动重建。
+若要真正接上生成模型，替换点是 `tasks.py` 里的推理函数，其余四层（接口 / 队列 / 分发 / 播放）不用改。
 
 ## 部署
 

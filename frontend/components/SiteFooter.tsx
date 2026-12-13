@@ -45,6 +45,7 @@ export function SiteFooter() {
                 { href: "/glossary", label: "术语词典" },
                 { href: "/assistant", label: "音乐 AI 助理" },
                 { href: "/plaza", label: "讨论广场" },
+                { href: "/lab", label: "创新音乐 Lab" },
               ].map((l) => (
                 <li key={l.href}>
                   <Link

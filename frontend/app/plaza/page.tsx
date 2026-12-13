@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PlazaBoard } from "@/components/PlazaBoard";
-import { listThreads, plazaStats } from "@/lib/plaza";
+import { listThreads, PAGE_SIZE, plazaStats } from "@/lib/plaza";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default async function PlazaPage() {
-  const [threads, stats] = await Promise.all([listThreads({ limit: 50 }), plazaStats()]);
+  const [firstPage, stats] = await Promise.all([listThreads({ limit: PAGE_SIZE }), plazaStats()]);
 
   return (
     <div className="mx-auto max-w-[1240px] px-5 pb-24 md:px-8">
@@ -31,11 +31,11 @@ export default async function PlazaPage() {
         </h1>
         <p className="mt-5 max-w-[62ch] text-[15px] leading-[1.95] text-ink-soft">
           这里不收集「好听/难听」的感想，只收可被反驳的判断：说出你的立场、给出依据、指出你希望被挑战的地方。
-          发帖无需注册，署名只存在你自己的浏览器里。
+          发帖无需注册，署名只存在你自己的浏览器里；自己的帖子 30 分钟内可改，随时可删。
         </p>
       </header>
 
-      <PlazaBoard initialThreads={threads} />
+      <PlazaBoard initialPage={firstPage} />
     </div>
   );
 }

@@ -13,6 +13,13 @@ export interface Reply {
   likes: string[];
 }
 
+export interface Report {
+  by: string;
+  reason: string;
+  note?: string;
+  at: string;
+}
+
 export interface Thread {
   id: string;
   title: string;
@@ -20,9 +27,14 @@ export interface Thread {
   domain: DomainSlug | "cross";
   author: Author;
   createdAt: string;
+  /** 作者最后一次修改正文的时间；超过编辑窗口后不再可改 */
+  editedAt?: string;
   likes: string[];
   replies: Reply[];
   pinned?: boolean;
+  /** 举报数达到阈值后由系统折叠，不再出现在列表里 */
+  hidden?: boolean;
+  reports?: Report[];
 }
 
 export interface PlazaDB {

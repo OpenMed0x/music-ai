@@ -5,12 +5,15 @@
   "type": "module",
   "description": "回声研究院 MCP 服务：把音乐智库的知识库、讨论广场、研究议程与本地 Qwen 助理暴露为 MCP 工具",
   "bin": {
-    "echo-institute-mcp": "./server.mjs"
+    "echo-institute-mcp": "./server.mjs",
+    "echo-institute-mcp-http": "./server-http.mjs"
   },
   "scripts": {
     "start": "node server.mjs",
+    "start:http": "node server-http.mjs",
     "export": "node scripts/export-knowledge.mjs",
-    "test": "node scripts/smoke.mjs"
+    "test": "node scripts/smoke.mjs",
+    "test:http": "node scripts/smoke-http.mjs"
   },
   "engines": {
     "node": ">=22.18"

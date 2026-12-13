@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PlazaThread } from "@/components/PlazaThread";
-import { getThread } from "@/lib/plaza";
+import { readGuestId } from "@/lib/identity";
+import { EDIT_WINDOW_MS, getThread } from "@/lib/plaza";
 
 export const dynamic = "force-dynamic";
 
@@ -24,9 +25,14 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
   const thread = await getThread(id);
   if (!thread) notFound();
 
+  const guestId = await readGuestId();
+  const isAuthor = !!guestId && guestId === thread.author.id;
+  const base = thread.editedAt ?? thread.createdAt;
+  const canEdit = isAuthor && Date.now() - +new Date(base) <= EDIT_WINDOW_MS;
+
   return (
     <div className="mx-auto max-w-[820px] px-5 pb-24 pt-10 md:px-8 md:pt-14">
-      <PlazaThread initialThread={thread} />
+      <PlazaThread initialThread={thread} isAuthor={isAuthor} canEdit={canEdit} />
     </div>
   );
 }
